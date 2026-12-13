@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #fafbfc;
+  --surface: #ffffff;
+  --surface-alt: #e8edf3;
+  --text: #16283f;
+  --dim: #5b6b7f;
+  --border: #dde4ee;
+  --accent: #ff5a3c;
+  --on-accent: #ffffff;
+  --ink: #16283f;
+  --on-ink: #ffffff;
+  --teal: #0e9594;
+  --amber: #f5a623;
+  --radius: 16px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface-alt);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1622;
+    --surface: #16283f;
+    --surface-alt: #1e344f;
+    --text: #f2f5f9;
+    --dim: #9db0c4;
+    --border: #2a425f;
+    --accent: #ff6b4d;
+    --on-accent: #ffffff;
+    --ink: #f2f5f9;
+    --on-ink: #16283f;
+    --teal: #2ec4c3;
+    --amber: #ffb84d;
+  }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC",
+      "Microsoft JhengHei", sans-serif;
+  }
+}
+
+.font-en {
+  font-family: Georgia, "Times New Roman", "Songti TC", serif;
+}

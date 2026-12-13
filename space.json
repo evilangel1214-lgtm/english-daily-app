@@ -1,0 +1,8 @@
+{
+  "description": "An English daily practice app for a Traditional Chinese speaker: daily vocabulary with pronunciation, quizzes with 7-day spaced repetition, shadowing sentences, and progress tracking.",
+  "entry": "client/dist/index.html",
+  "name": "英文每日練習",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "ying-wen-mei-ri-lian-xi"
+}

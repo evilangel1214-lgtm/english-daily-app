@@ -1,0 +1,1 @@
+ALTER TABLE settings ADD COLUMN level_pref TEXT NOT NULL DEFAULT 'auto';
