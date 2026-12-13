@@ -48,10 +48,11 @@ function speak(t,rate){if(!window.speechSynthesis){alert('這個瀏覽器不支�
 fetch('wordbank.dat').then(r=>r.text()).then(t=>{t.trim().split('\n').forEach(l=>{const p=l.split('\t');if(p.length>=9)BANK.push({word:p[0],phon:p[1],pos:p[2],zh:p[3],ex:p[4],exzh:p[5],level:+p[7]});});render();}).catch(()=>render());
 function todaysWords(){const t=today();if(S.todayDate!==t){S.todayDate=t;const learned=new Set(Object.keys(S.learned));S.today=BANK.filter(w=>!learned.has(w.word)).slice(0,S.perDay).map(w=>w.word);save();}
  return S.today.map(w=>BANK.find(b=>b.word===w)).filter(Boolean);}
-let idx=0,tab='today',quiz=null;
-function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+let idx=S.idx||0,tab='today',quiz=null;
+function render(){function nextBatch(){const learned=new Set(Object.keys(S.learned));S.today=BANK.filter(w=>!learned.has(w.word)).slice(0,S.perDay).map(w=>w.word);S.todayDate=today();idx=0;S.idx=0;save();render();}
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
  const app=document.getElementById('app');
- if(tab==='today'){const ws=todaysWords();if(idx>=ws.length){app.innerHTML=`<div class="card"><div class="big">🎉</div><p>今天的 ${ws.length} 個單字學完了！去測驗吧。</p><button onclick="tab='quiz';startQuiz();render()">開始測驗</button></div>`;return;}
+ if(tab==='today'){const ws=todaysWords();if(idx>=ws.length){app.innerHTML=`<div class="card"><div class="big">🎉</div><p>這一批 ${ws.length} 個單字學完了！累積 ${Object.keys(S.learned).length} / 10,000</p><button onclick="tab='quiz';startQuiz();render()">開始測驗</button><button class="sub" onclick="nextBatch()">繼續背下一批 ${S.perDay} 個</button></div>`;return;}
   const w=ws[idx];app.innerHTML=`<div class="card"><div class="meta">${idx+1} / ${ws.length}・累積 ${Object.keys(S.learned).length} / 10,000</div>
   <div class="word">${w.word}</div><div class="phon">${w.phon} ${w.pos}</div><div class="zh">${w.zh}</div>
   <div class="ex">${w.ex||''}</div><div class="exzh">${w.exzh||''}</div>
@@ -77,8 +78,8 @@ function render(){document.querySelectorAll('nav button').forEach(b=>b.classList
   <button onclick="S.perDay=Math.min(20,Math.max(5,+document.getElementById('per').value||10));S.todayDate=null;save();idx=0;tab='today';render()">儲存</button>
   <p class="meta">進度存在這支手機的瀏覽器裡。發音沒聲音時，請確認側邊靜音開關沒有開啟。</p></div>`;}
 }
-function markLearned(w){S.learned[w]=today();S.days[today()]=1;const d=new Date();[1,3,7,14].forEach(n=>{const x=new Date(d.getTime()+n*864e5).toISOString().slice(0,10);(S.due[x]=S.due[x]||[]).push(w);});save();idx++;render();}
-function startQuiz(){const t=today();let words=todaysWords().slice();
+function markLearned(w){S.learned[w]=today();S.days[today()]=1;const d=new Date();[1,3,7,14].forEach(n=>{const x=new Date(d.getTime()+n*864e5).toISOString().slice(0,10);(S.due[x]=S.due[x]||[]).push(w);});idx++;S.idx=idx;save();render();}
+function startQuiz(){const t=today();let words=todaysWords().filter(w=>!S.learned[w.word]);if(words.length<S.perDay){const recent=Object.keys(S.learned).slice(-20).map(w=>BANK.find(b=>b.word===w)).filter(Boolean);words=words.concat(recent);}
  Object.keys(S.due).filter(d=>d<=t).forEach(d=>{S.due[d].forEach(w=>{const b=BANK.find(x=>x.word===w);if(b&&!words.includes(b))words.push(b);});delete S.due[d];});
  words=words.sort(()=>Math.random()-0.5);
  quiz={i:0,score:0,qs:words.map((w,i)=>{const type=['en2zh','zh2en','listen'][i%3];
@@ -91,6 +92,7 @@ function startQuiz(){const t=today();let words=todaysWords().slice();
 function answer(j,el){const q=quiz.qs[quiz.i];const ok=q.opts[j]===q.ans;S.stats.total++;if(ok){S.stats.right++;quiz.score++;}
  el.classList.add(ok?'correct':'wrong');save();
  setTimeout(()=>{if(!ok)quiz.qs.push(q);quiz.i++;render();},ok?500:1200);}
+function nextBatch(){const learned=new Set(Object.keys(S.learned));S.today=BANK.filter(w=>!learned.has(w.word)).slice(0,S.perDay).map(w=>w.word);S.todayDate=today();idx=0;S.idx=0;save();render();}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();});
 render();
 </script></body></html>
