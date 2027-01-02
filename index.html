@@ -359,11 +359,21 @@ function normTokens(s){return String(s||'').toLowerCase().replace(/[^a-z0-9' ]/g
 function startSR(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){alert('這個瀏覽器不支援語音辨識。');return;}
  const res=document.getElementById('srres');const target=rec.target||'';
+ /* iOS fix: TTS/recording and speech recognition fight over the audio session and can freeze the page; stop them first */
+ try{speechSynthesis.cancel();}catch(e){}
+ try{player.pause();}catch(e){}
+ if(rec.recording)stopRec();
  const r=new SR();r.lang='en-US';r.interimResults=false;r.maxAlternatives=1;
+ let done=false,wd=null;
+ const finish=msg=>{if(done)return;done=true;if(wd)clearTimeout(wd);try{r.abort();}catch(e){}
+  if(msg&&res)res.innerHTML=msg;};
  if(res)res.innerHTML='<span class="meta">聆聽中…請唸出上面的句子</span>';
- r.onresult=e=>{const said=e.results[0][0].transcript;scoreSR(said,target);};
- r.onerror=()=>{if(res)res.innerHTML='<span class="meta">辨識沒有成功，再試一次，或用錄音回放對照。</span>';};
- try{r.start();}catch(e){}}
+ /* watchdog: iOS recognition sometimes never returns result or error and leaves the page stuck on 聆聽中 */
+ wd=setTimeout(()=>{finish('<span class="meta">辨識逾時，已自動停下來（iPhone 的語音辨識有時會卡住）。請改用上面的「錄我的聲音」，錄完跟原音 A/B 對照。</span>');},10000);
+ r.onresult=e=>{if(done)return;done=true;if(wd)clearTimeout(wd);const said=e.results[0][0].transcript;scoreSR(said,target);};
+ r.onerror=()=>{finish('<span class="meta">辨識沒有成功，再試一次，或用錄音回放對照。</span>');};
+ r.onend=()=>{if(!done)finish('<span class="meta">辨識結束了但沒聽清楚，再試一次，或用錄音回放對照。</span>');};
+ try{r.start();}catch(e){finish('<span class="meta">辨識啟動失敗，請改用錄音回放對照。</span>');}}
 function scoreSR(said,target){const res=document.getElementById('srres');if(!res)return;
  const tt=normTokens(target),st=normTokens(said);let p=0;const marks=tt.map(w=>{const ix=st.indexOf(w,p);if(ix>=0){p=ix+1;return true;}return false;});
  const hit=marks.filter(Boolean).length;const pct=tt.length?Math.round(hit/tt.length*100):0;
