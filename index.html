@@ -103,16 +103,21 @@ function pickVoice(){const vs=voicesCache.length?voicesCache:(window.speechSynth
  return vs.find(v=>/en[-_]US/i.test(v.lang)&&/Samantha|Alex|Google US/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;}
 function speak(t,rate){if(!window.speechSynthesis){showNote('這個瀏覽器不支援發音，請用 Safari 開啟。');return;}
  unlockAll();
- let started=false;
- try{speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=rate||0.9;u.volume=1;
-  const v=pickVoice();if(v)u.voice=v;
-  u.onstart=()=>{started=true;hideNote();};
-  u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')showNote('發音沒有播出來：請確認 iPhone 側邊靜音開關沒有開啟、音量有開，再點一次喇叭。');};
-  speechSynthesis.speak(u);
- }catch(e){showNote('發音沒有播出來：請確認 iPhone 側邊靜音開關沒有開啟、音量有開，再點一次喇叭。');return;}
- setTimeout(()=>{if(!started){try{speechSynthesis.resume();}catch(e){}
-  setTimeout(()=>{if(!started&&!speechSynthesis.speaking)showNote('發音沒有播出來：請確認 iPhone 側邊靜音開關沒有開啟、音量有開，再點一次喇叭。');},900);}},1500);}
+ let started=false,ended=false;
+ function attempt(isRetry){
+  try{speechSynthesis.cancel();
+   const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=rate||0.9;u.volume=1;
+   const v=pickVoice();if(v)u.voice=v;
+   u.onstart=()=>{started=true;hideNote();};
+   u.onend=()=>{ended=true;};
+   u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')showNote('發音沒有播出來：請確認 iPhone 側邊靜音開關沒有開啟、音量有開，再點一次喇叭。');};
+   speechSynthesis.speak(u);
+  }catch(e){if(!isRetry)showNote('發音沒有播出來：請確認 iPhone 側邊靜音開關沒有開啟、音量有開，再點一次喇叭。');return;}
+  setTimeout(()=>{if(started||ended)return;try{speechSynthesis.resume();}catch(e){}
+   setTimeout(()=>{if(started||ended||speechSynthesis.speaking)return;
+    if(!isRetry)attempt(true);
+    else showNote('發音沒有播出來：請確認 iPhone 側邊靜音開關沒有開啟、音量有開，再點一次喇叭。');},700);},1200);}
+ attempt(false);}
 player.addEventListener('error',()=>{if(lastMp3Text&&player.src&&player.src!==SILENT){const t=lastMp3Text;lastMp3Text='';speak(t);}});
 function playMp3(url,fallbackText){lastMp3Text=fallbackText||'';try{player.src=url;const p=player.play();
  if(p&&p.catch)p.catch(()=>{if(lastMp3Text){const t=lastMp3Text;lastMp3Text='';speak(t);}});hideNote();}catch(e){if(fallbackText)speak(fallbackText);}}
